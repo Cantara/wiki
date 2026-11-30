@@ -7,7 +7,8 @@ Implementation of the distributed-saga pattern consisting of separate java libra
 | **GitHub** | [https://github.com/Cantara/distributed-saga](https://github.com/Cantara/distributed-saga) |
 | **Language** | Java |
 | **Stars** | 3 |
-| **Last updated** | 2026-10-31 |
+| **Last updated** | 2026-11-28 |
+| **Homepage** | [https://cantara.github.io/distributed-saga/](https://cantara.github.io/distributed-saga/) |
 
 ---
 
@@ -43,19 +44,20 @@ The libraries are published to Cantara's Maven repository, not to Maven Central:
     <dependency>
         <groupId>no.cantara.saga</groupId>
         <artifactId>saga-execution</artifactId>       <!-- brings saga-api, sagalog-api and future-selector -->
-        <version>2.1.4</version>
+        <version>2.2.0</version>
     </dependency>
     <dependency>
         <groupId>no.cantara.saga</groupId>
         <artifactId>sagalog-postgres</artifactId>     <!-- or sagalog-file; the memory log is in sagalog-api -->
-        <version>2.1.4</version>
+        <version>2.2.0</version>
     </dependency>
 </dependencies>
 ```
 
-The latest release is 2.1.4 (Java 17; the library modules can be linked with jlink). If you are upgrading from 2.1.0,
-2.0.0 or 1.0.x, the [CHANGELOG](CHANGELOG.md) lists what changed and how to migrate; 2.1.0 and 2.1.1 have breaking
-changes. Upgrade every instance of an application together: 2.1.1 and later must not run side by side with 2.1.0.
+The latest release is 2.2.0 (Java 17; the library modules can be linked with jlink). From 2.1.x it is a drop-in
+upgrade: it adds API and breaks none. If you are upgrading from 2.1.0, 2.0.0 or 1.0.x, the [CHANGELOG](CHANGELOG.md)
+lists what changed and how to migrate; 2.1.0 and 2.1.1 have breaking changes. Upgrade every instance of an
+application together: 2.1.1 and later must not run side by side with 2.1.0.
 
 | Artifact | What it is |
 |---|---|
@@ -100,9 +102,13 @@ SagaLogId logId = logPool.registerInstanceLocalIdFor("log-1");
 SagaLogOwner owner = new SagaLogOwner("main");
 SagaLog sagaLog = logPool.tryTakeOwnership(owner, logId);
 
-// 4. Run it, clean the log when it is done, and wait.
+// 4. Run it, clean the log when the saga is finished, and wait.
 SagaHandoffControl control = new SagaExecution(sagaLog, pool, saga, adapters)
-        .executeSaga(UUID.randomUUID().toString(), "{\"order\":1}", false, result -> sagaLog.truncate().join());
+        .executeSaga(UUID.randomUUID().toString(), "{\"order\":1}", false, result -> {
+            if (result.isSuccess() || result.getFailureCause() instanceof AbortSagaException) {
+                sagaLog.truncate().join();   // finished: End on E is in the log
+            }                                // any other failure: keep the entries for recovery
+        });
 SagaHandoffResult result = control.getCompletionFuture().join();
 System.out.println("success: " + result.isSuccess());   // success: true
 logPool.releaseOwnership(owner, logId);
@@ -131,12 +137,22 @@ curl -X PUT http://127.0.0.1:8139/any/resource/path -d 'Hello Saga!' | jq .
 
 ## Documentation
 
-The developer documentation is in [docs/](docs/README.md):
+The developer documentation is in [docs/](docs/README.md). It is also published on the project's site,
+<https://cantara.github.io/distributed-saga/>: a landing page that shows what the library does, and the documentation
+at <https://cantara.github.io/distributed-saga/docs/>.
 
 - [Concepts](docs/concepts.md): sagas, adapters, the saga log, execution, rollback, recovery, guarantees
 - [Architecture](docs/architecture.md): modules, Java modules, threading, saga-log providers
+- [Topology](docs/topology.md): modules, the objects in one instance, the shape of a saga, instances in a cluster
+- [Design decisions](docs/design-decisions.md): why actions run at least once, why steps block on the saga's own
+  pool, and why the saga log is synchronous
 - [Using the library](docs/using.md): a step-by-step guide
+- [Deployment models](docs/deployment-models.md): in memory, a file log, or PostgreSQL; sizing, start-up, shutdown
 - [Known limitations](docs/limitations.md): read before you go to production
+- [API reference](docs/api.md): every public type, by task
+- [Protocols](docs/protocols.md): the saga-log entries, the futures, the traversal, and log ownership
+- [Sequence flows](docs/sequence-flows.md): diagrams of success, abort, failure, recovery and log ownership
+- [Glossary](docs/glossary.md): the terms of the documentation, and the names the code gives them
 - Modules: [future-selector](docs/modules/future-selector.md), [saga-api](docs/modules/saga-api.md),
   [saga-execution](docs/modules/saga-execution.md), [saga-serialization](docs/modules/saga-serialization.md),
   [sagalog-api](docs/modules/sagalog-api.md), [sagalog-file](docs/modules/sagalog-file.md),
