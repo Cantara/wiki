@@ -180,7 +180,7 @@ All active (non-archived) public repositories in the [Cantara GitHub organisatio
 - [nerthus-ui](nerthus-ui.md)
 - [parquet-java-shaded](parquet-java-shaded.md) — Shaded version of parquet-java
 - [PathWatcher](PathWatcher.md) ★2
-- [pi-kcp](pi-kcp.md) — Pi.dev harness KCP wrapper
+- [pi-kcp](pi-kcp.md) ★1 — Pi.dev harness KCP wrapper
 - [ProcessWatcher](ProcessWatcher.md) ★1 — A java library for watching, fingerprinting and eventing of processes (Process IDS watcher)
 - [property-config](property-config.md) — Read configuration from default properties, properties override and environment
 - [property-config-json](property-config-json.md)
