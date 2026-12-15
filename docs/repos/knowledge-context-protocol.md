@@ -5,9 +5,9 @@
 | Field | Value |
 | --- | --- |
 | **GitHub** | [https://github.com/Cantara/knowledge-context-protocol](https://github.com/Cantara/knowledge-context-protocol) |
-| **Language** | Java |
+| **Language** | TypeScript |
 | **Stars** | 33 |
-| **Last updated** | 2026-11-12 |
+| **Last updated** | 2026-12-09 |
 
 ---
 
